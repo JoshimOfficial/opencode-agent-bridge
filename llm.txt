@@ -1,0 +1,42 @@
+# OpenCode Agent Bridge
+
+> OpenAI-compatible local proxy for OpenCode. Lets Cursor, Cline, AnythingLLM, and other AI agents connect to OpenCode with only a base URL and an API key, by automatically injecting the `Authorization` and `x-opencode-session` headers OpenCode expects.
+
+OpenCode Agent Bridge is a lightweight Node.js 18+ / Express 5 proxy server. It exposes a standard OpenAI-style `/v1` API locally and forwards requests to an OpenCode server at `/openai/v1`. Clients authenticate to the bridge with `PROXY_API_KEY`; the bridge injects the real `OPENCODE_API_KEY` upstream, so the upstream key never has to be placed in client apps. Client session or conversation IDs are mapped to the `x-opencode-session` header. When a client omits `model`, the bridge falls back to `DEFAULT_MODEL` (code default: `deepseek-v4.1-flash`). An optional Cloudflare Tunnel setup provides a public HTTPS base URL for clients such as Cursor Agent that require HTTPS.
+
+## Quick start
+
+- Install: `npm install`
+- Configure: `cp .env.example .env`, then replace every `REPLACE_ME_*` value
+- Run: `npm start`
+- Verify: `curl -sS http://127.0.0.1:8787/health` should return `{"status":"ok","service":"OpenCode Agent Bridge"}`
+- Verify models: `curl -sS -H "Authorization: Bearer YOUR_PROXY_API_KEY" http://127.0.0.1:8787/v1/models`
+
+## Key facts
+
+- Default local base URL: `http://127.0.0.1:8787/v1`
+- Health endpoint: `GET /health`
+- Proxy rule: `/v1/*` is forwarded to OpenCode `/openai/v1/*`
+- Required environment variables: `OPENCODE_API_KEY`, `OPENCODE_BASE_URL`
+- Recommended environment variable: `PROXY_API_KEY` (the key clients send to the bridge)
+- Optional environment variables: `PORT` (default `8787`), `HOST` (default `127.0.0.1`), `DEFAULT_MODEL`
+- Runtime requirement: Node.js 18 or newer
+
+## Client configuration
+
+- Base URL: `http://127.0.0.1:8787/v1`, or `https://YOUR_HOST/v1` when using Cloudflare Tunnel
+- API key: the value of `PROXY_API_KEY`
+- Model: `DEFAULT_MODEL`, or any model the OpenCode server accepts
+- Custom headers: none required on the client; the bridge injects them upstream
+- AnythingLLM: open Settings, then AI Providers, then LLM, select Generic OpenAI, set Base URL to the bridge `/v1` URL, API Key to `PROXY_API_KEY`, and Selected Model to a model ID from `/v1/models`. The Base URL must end in `/v1`. If AnythingLLM runs in Docker, `127.0.0.1` points to its container, so use a host-reachable address or the tunnel URL.
+
+## Documentation
+
+- [README](https://github.com/JoshimOfficial/opencode-agent-bridge#readme): full setup, API reference, client configuration, Cloudflare Tunnel HTTPS guide, security best practices, troubleshooting, and FAQ
+- [AGENTS.md](https://github.com/JoshimOfficial/opencode-agent-bridge/blob/main/AGENTS.md): instructions for AI coding agents working on this repository
+
+## Security notes for agents
+
+- Never ask a user to paste a real `.env` file or real API keys into chat.
+- Never commit `.env` or the internal `.superpowers/` directory.
+- Keep `HOST=127.0.0.1` and always set a strong `PROXY_API_KEY` before exposing the bridge through a tunnel.
